@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control de Pagos</title>
+  <meta name="description" content="Control de gastos variables del negocio: servicios, proveedores, impuestos y préstamos.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%234f46e5%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-size=%2716%27 font-family=%27Arial%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3ES/%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css?v=26">
+</head>
+<body>
+  <noscript><p style="padding:16px">Activa JavaScript para usar el sistema.</p></noscript>
+
+  <!-- HU-01: Pantalla de inicio de sesión -->
+  <section id="vista-login" class="login">
+    <div class="login-marca">
+      <div>
+        <span class="logo"><span class="logo-marca">S/</span> Control de Pagos</span>
+        <h2>Nunca más un pago olvidado.</h2>
+        <p>Servicios, proveedores, impuestos y préstamos del negocio en un solo lugar, con su fecha de vencimiento y su voucher.</p>
+        <ul class="login-ventajas">
+          <li>Qué pagar este mes, a quién y cuánto</li>
+          <li>Avisos de lo que vence y lo vencido</li>
+          <li>Voucher de cada pago siempre a la mano</li>
+        </ul>
+      </div>
+      <p class="login-pie">MVP · Sprint 1 · Agile Development UPAO</p>
+    </div>
+
+    <div class="login-formulario">
+    <form id="form-login" class="tarjeta login-caja" novalidate>
+      <h1>Bienvenido 👋</h1>
+      <p class="sub">Ingresa con tu usuario para continuar</p>
+      <label>Usuario
+        <input id="login-usuario" autocomplete="username" autocapitalize="none" spellcheck="false">
+      </label>
+      <label>Contraseña
+        <span class="campo-clave">
+          <input id="login-clave" type="password" autocomplete="current-password">
+          <button type="button" id="ver-clave" class="ver-clave" aria-label="Mostrar contraseña">Ver</button>
+        </span>
+      </label>
+      <p id="login-error" class="error" hidden>Usuario o contraseña incorrectos</p>
+      <button class="btn primario" type="submit">Ingresar</button>
+    </form>
+    </div>
+  </section>
+
+  <!-- Pantalla principal: solo se muestra con la sesión iniciada -->
+  <div id="vista-app" hidden>
+    <header class="barra">
+      <span class="marca logo"><span class="logo-marca">S/</span><span class="logo-texto">Control de Pagos</span></span>
+      <span class="estado-nube" id="estado-nube" title="Datos sincronizados en la nube"><span class="punto"></span><span id="estado-nube-texto">Conectando…</span></span>
+      <span class="usuario"><span class="avatar-usuario" id="avatar-usuario"></span><span class="rol">Sesión:</span> <b id="usuario-actual"></b></span>
+      <button id="btn-salir" class="btn">Cerrar sesión</button>
+    </header>
+
+    <main class="contenido">
+      <nav class="pestanas">
+        <button class="pestana activa" data-vista="pagos">Pagos</button>
+        <button class="pestana" data-vista="calendario">Calendario</button>
+        <button class="pestana" data-vista="prestamos">Préstamos</button>
+        <button class="pestana" data-vista="efectivo">Efectivo</button>
+      </nav>
+
+      <div id="vista-pagos">
+      <div class="encabezado">
+        <div class="saludo">
+          <h1 id="saludo"></h1>
+          <p id="saludo-sub"></p>
+        </div>
+
+        <!-- HU-07: Navegar entre meses -->
+        <div class="mes-nav">
+          <button id="mes-anterior" class="btn" aria-label="Mes anterior">‹ Anterior</button>
+          <h2 id="mes-titulo"></h2>
+          <button id="mes-siguiente" class="btn" aria-label="Mes siguiente">Siguiente ›</button>
+          <button id="mes-actual" class="btn enlace">Mes actual</button>
+        </div>
+      </div>
+
+      <!-- HU-05: Resumen del mes -->
+      <section class="resumen">
+        <div id="alerta-vencidos" class="alerta-vencidos" hidden></div>
+        <div id="resumen-tarjetas" class="kpis"></div>
+      </section>
+
+      <!-- HU-03: Lista de pagos del mes -->
+      <section class="tarjeta">
+        <div class="lista-cabecera">
+          <h3>Pagos del mes</h3>
+          <label class="filtro">Estado
+            <select id="filtro-estado">
+              <option value="todos">Todos</option>
+              <option value="Pendiente">Pendiente</option>
+              <option value="Vencido">Vencido</option>
+              <option value="Pagado">Pagado</option>
+            </select>
+          </label>
+          <button id="btn-descargar" class="btn descargar" title="Descargar los pagos del mes para Excel">Descargar Excel</button>
+          <button id="btn-nuevo" class="btn primario solo-asistente">Registrar pago</button>
+        </div>
+
+        <table id="tabla-pagos" class="tabla">
+          <thead>
+            <tr>
+              <th>Beneficiario</th>
+              <th>Concepto</th>
+              <th>Tipo</th>
+              <th class="num">Monto</th>
+              <th>Vencimiento</th>
+              <th>Estado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="lista-vacia" class="vacio" hidden></p>
+      </section>
+      </div>
+
+      <!-- CALENDARIO: los pagos de cada día del mes -->
+      <div id="vista-calendario" hidden>
+        <div class="encabezado">
+          <div class="saludo">
+            <h1>Calendario</h1>
+            <p>Qué hay que pagar cada día del mes. Toca un día para ver sus pagos.</p>
+          </div>
+          <div class="mes-nav">
+            <button class="btn" data-mover="-1" aria-label="Mes anterior">‹ Anterior</button>
+            <h2 id="calendario-titulo"></h2>
+            <button class="btn" data-mover="1" aria-label="Mes siguiente">Siguiente ›</button>
+          </div>
+        </div>
+        <section class="tarjeta calendario-caja">
+          <div class="leyenda">
+            <span><i class="punto-estado pagado"></i>Pagado</span>
+            <span><i class="punto-estado pendiente"></i>Pendiente</span>
+            <span><i class="punto-estado vencido"></i>Vencido</span>
+            <span><i class="punto-hoy"></i>Hoy</span>
+          </div>
+          <div class="calendario-semana">
+            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+          </div>
+          <div id="calendario-dias" class="calendario-dias"></div>
+        </section>
+        <section class="tarjeta dia-detalle">
+          <h3 id="dia-titulo"></h3>
+          <p id="dia-resumen" class="sub"></p>
+          <div id="dia-pagos" class="dia-pagos"></div>
+        </section>
+      </div>
+
+      <!-- EFECTIVO: caja chica -->
+      <div id="vista-efectivo" hidden>
+        <div class="encabezado">
+          <div class="saludo">
+            <h1>Efectivo</h1>
+            <p>Control de la caja chica: entradas, salidas y arqueo.</p>
+          </div>
+          <div class="mes-nav">
+            <button class="btn" data-mover-caja="-1" aria-label="Mes anterior">‹ Anterior</button>
+            <h2 id="efectivo-titulo"></h2>
+            <button class="btn" data-mover-caja="1" aria-label="Mes siguiente">Siguiente ›</button>
+          </div>
+        </div>
+        <section class="resumen"><div id="efectivo-kpis" class="kpis"></div></section>
+        <div class="efectivo-botones solo-asistente">
+          <button id="btn-ingreso" class="btn ok">+ Ingreso de efectivo</button>
+          <button id="btn-egreso" class="btn">− Gasto en efectivo</button>
+          <button id="btn-arqueo" class="btn suave">Hacer arqueo</button>
+        </div>
+        <section class="tarjeta">
+          <div class="lista-cabecera"><h3>Movimientos del mes</h3></div>
+          <table id="tabla-efectivo" class="tabla tabla-efectivo">
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Motivo</th><th class="num">Monto</th><th class="num">Saldo</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p id="efectivo-vacio" class="vacio" hidden>No hay movimientos de efectivo en este mes</p>
+        </section>
+        <section class="tarjeta arqueos">
+          <h3>Últimos arqueos</h3>
+          <div id="lista-arqueos"></div>
+        </section>
+      </div>
+
+      <!-- PRÉSTAMOS: detalle de cada préstamo y su cronograma -->
+      <div id="vista-prestamos" hidden>
+        <div class="encabezado">
+          <div class="saludo">
+            <h1>Préstamos</h1>
+            <p>Condiciones, cuotas y saldo de cada préstamo del negocio.</p>
+          </div>
+          <button id="btn-nuevo-prestamo" class="btn primario solo-asistente">Registrar préstamo</button>
+        </div>
+        <section class="resumen"><div id="prestamos-kpis" class="kpis"></div></section>
+        <div id="lista-prestamos" class="lista-prestamos"></div>
+        <p id="prestamos-vacio" class="vacio tarjeta" hidden>No hay préstamos registrados</p>
+      </div>
+    </main>
+
+    <footer class="pie">
+      Control de Pagos · MVP Sprint 1 · Agile Development UPAO
+    </footer>
+  </div>
+
+  <!-- HU-02: Formulario para registrar un pago (una sola pantalla) -->
+  <dialog id="dlg-pago">
+    <form id="form-pago" novalidate>
+      <h3 id="pago-titulo">Registrar pago</h3>
+      <p id="pago-nota" class="nota" hidden>Este pago ya está pagado: al guardar seguirá como Pagado y conserva su voucher.</p>
+
+      <label>¿A quién se paga? (beneficiario)
+        <input name="beneficiario" maxlength="80" placeholder="Ej. Hidrandina, SUNAT, Distribuidora Norte">
+      </label>
+      <small class="campo-error" data-para="beneficiario"></small>
+
+      <label>Concepto
+        <input name="concepto" maxlength="80" placeholder="Ej. Luz de octubre">
+      </label>
+      <small class="campo-error" data-para="concepto"></small>
+
+      <div class="fila-2">
+        <div>
+          <label>Tipo de pago
+            <select name="tipo">
+              <option value="">Elige…</option>
+              <option>Servicio</option>
+              <option>Proveedor</option>
+              <option>Impuesto</option>
+              <option id="opcion-prestamo" hidden disabled>Préstamo</option>
+            </select>
+          </label>
+          <small class="campo-error" data-para="tipo"></small>
+        </div>
+        <div>
+          <label>Monto (S/)
+            <input name="monto" maxlength="15" inputmode="decimal" placeholder="150.50">
+          </label>
+          <small class="campo-error" data-para="monto"></small>
+        </div>
+      </div>
+
+      <label>Fecha de vencimiento
+        <input name="vencimiento" type="date">
+      </label>
+      <small class="campo-error" data-para="vencimiento"></small>
+
+      <div class="dialogo-botones">
+        <button type="button" class="btn" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- HU-04: Marcar como pagado y adjuntar voucher -->
+  <dialog id="dlg-voucher">
+    <form id="form-voucher" novalidate>
+      <h3 id="voucher-titulo">Marcar como pagado</h3>
+      <p id="voucher-detalle" class="sub"></p>
+
+      <div id="campos-pago" class="fila-2">
+        <div>
+          <label>Fecha de pago
+            <input name="fechaPago" type="date">
+          </label>
+          <small class="campo-error" data-para="fechaPago"></small>
+        </div>
+        <div>
+          <label>Medio de pago
+            <select name="medio">
+              <option value="">Elige…</option>
+              <option>Agente</option>
+              <option>App del banco</option>
+              <option>Efectivo</option>
+              <option>Tarjeta</option>
+            </select>
+          </label>
+          <small class="campo-error" data-para="medio"></small>
+        </div>
+      </div>
+
+      <label>Voucher (foto o PDF)
+        <input name="archivo" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,application/pdf,.jpg,.jpeg,.png,.webp,.avif,.gif,.pdf">
+      </label>
+      <small class="campo-error" data-para="archivo"></small>
+
+      <div class="dialogo-botones">
+        <button type="button" class="btn" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn primario" id="voucher-confirmar">Confirmar pago</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- HU-04: Ver el voucher adjunto -->
+  <dialog id="dlg-ver" class="dialogo-ancho">
+    <h3 id="ver-titulo">Voucher</h3>
+    <p id="ver-detalle" class="sub"></p>
+    <div id="ver-contenido" class="voucher-vista"></div>
+    <div class="dialogo-botones">
+      <a id="ver-descargar" class="btn" download>Descargar</a>
+      <button type="button" class="btn primario" data-cerrar>Cerrar</button>
+    </div>
+  </dialog>
+
+  <!-- HU-06: Confirmación antes de eliminar o revertir -->
+  <dialog id="dlg-confirmar">
+    <form method="dialog">
+      <h3 id="confirmar-titulo"></h3>
+      <p id="confirmar-mensaje"></p>
+      <div class="dialogo-botones">
+        <button value="no" class="btn">Cancelar</button>
+        <button value="si" class="btn peligro" id="confirmar-si"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- HU-08: Pagar con Mercado Pago (checkout real) -->
+  <dialog id="dlg-mp" class="dialogo-mp">
+    <div class="mp-cabecera">
+      <span class="mp-logo">mercado pago</span>
+      <span class="mp-candado">🔒 Pago seguro</span>
+    </div>
+
+    <!-- Paso 1: confirmar antes de ir a Mercado Pago -->
+    <form id="form-mp" class="mp-paso" novalidate>
+      <p class="mp-etiqueta">Vas a pagar a</p>
+      <h3 id="mp-beneficiario"></h3>
+      <p id="mp-concepto" class="sub"></p>
+      <p id="mp-monto" class="mp-monto"></p>
+      <p class="mp-info">Te llevaremos a <b>Mercado Pago</b> para pagar con tarjeta, Yape o dinero en cuenta.
+        Al terminar vuelves aquí y el pago se marca como <b>Pagado</b> con su N° de operación.</p>
+      <p id="mp-error" class="error mp-error" hidden></p>
+      <div class="dialogo-botones">
+        <button type="button" class="btn" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn mp-boton" id="mp-pagar">Ir a pagar</button>
+      </div>
+    </form>
+
+    <!-- Paso 2: conectando / confirmando -->
+    <div id="mp-procesando" class="mp-paso mp-centro" hidden>
+      <div class="mp-ruedita"></div>
+      <p id="mp-procesando-texto">Conectando con Mercado Pago…</p>
+    </div>
+
+    <!-- Paso 3: resultado al volver de Mercado Pago -->
+    <div id="mp-resultado" class="mp-paso mp-centro" hidden>
+      <div id="mp-icono" class="mp-icono"></div>
+      <h3 id="mp-titulo"></h3>
+      <p id="mp-detalle" class="sub"></p>
+      <div id="mp-datos" class="mp-datos"></div>
+      <div class="dialogo-botones mp-botones-final">
+        <button type="button" class="btn" id="mp-ver" hidden>Ver comprobante</button>
+        <button type="button" class="btn" id="mp-reintentar" hidden>Intentar de nuevo</button>
+        <button type="button" class="btn mp-boton" data-cerrar>Listo</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- PRÉSTAMOS: registrar -->
+  <dialog id="dlg-prestamo" class="dialogo-ancho">
+    <form id="form-prestamo" novalidate>
+      <h3>Registrar préstamo</h3>
+      <p class="sub">Las cuotas mensuales se crean solas en la lista de pagos de cada mes.</p>
+      <div class="fila-2">
+        <div>
+          <label>Banco o entidad
+            <input name="entidad" list="entidades" maxlength="60" placeholder="Ej. BCP">
+          </label>
+          <datalist id="entidades"><option>BCP</option><option>Interbank</option><option>BBVA</option><option>Scotiabank</option><option>Caja Trujillo</option><option>Mibanco</option></datalist>
+          <small class="campo-error" data-para="entidad"></small>
+        </div>
+        <div>
+          <label>N° de operación (opcional)
+            <input name="operacion" maxlength="40" placeholder="Ej. 191-4587320">
+          </label>
+        </div>
+      </div>
+      <label>Para qué es el préstamo
+        <input name="descripcion" maxlength="60" placeholder="Ej. Capital de trabajo">
+      </label>
+      <small class="campo-error" data-para="descripcion"></small>
+      <div class="fila-3">
+        <div>
+          <label>Monto prestado (S/)
+            <input name="monto" inputmode="decimal" maxlength="15" placeholder="12000">
+          </label>
+          <small class="campo-error" data-para="monto"></small>
+        </div>
+        <div>
+          <label>Tasa TEA (%)
+            <input name="tea" inputmode="decimal" maxlength="6" placeholder="18">
+          </label>
+          <small class="campo-error" data-para="tea"></small>
+        </div>
+        <div>
+          <label>N° de cuotas
+            <input name="cuotas" inputmode="numeric" maxlength="3" placeholder="12">
+          </label>
+          <small class="campo-error" data-para="cuotas"></small>
+        </div>
+      </div>
+      <div class="fila-2">
+        <div>
+          <label>Fecha de desembolso
+            <input name="desembolso" type="date">
+          </label>
+          <small class="campo-error" data-para="desembolso"></small>
+        </div>
+        <div>
+          <label>Fecha de la primera cuota
+            <input name="primeraCuota" type="date">
+          </label>
+          <small class="campo-error" data-para="primeraCuota"></small>
+        </div>
+      </div>
+      <p id="prestamo-previa" class="nota prestamo-previa"></p>
+      <div class="dialogo-botones">
+        <button type="button" class="btn" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn primario">Guardar préstamo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- PRÉSTAMOS: cronograma -->
+  <dialog id="dlg-cronograma" class="dialogo-ancho">
+    <h3 id="cronograma-titulo">Cronograma</h3>
+    <p id="cronograma-detalle" class="sub"></p>
+    <div class="cronograma-caja">
+      <table id="cronograma-tabla" class="tabla cronograma">
+        <thead><tr><th>N°</th><th>Vence</th><th class="num">Cuota</th><th class="num">Interés</th><th class="num">Capital</th><th class="num">Saldo</th><th>Estado</th></tr></thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+    <div class="dialogo-botones">
+      <button type="button" class="btn primario" data-cerrar>Cerrar</button>
+    </div>
+  </dialog>
+
+  <!-- EFECTIVO: ingreso o gasto -->
+  <dialog id="dlg-movimiento">
+    <form id="form-movimiento" novalidate>
+      <h3 id="movimiento-titulo">Registrar movimiento</h3>
+      <p id="movimiento-ayuda" class="sub"></p>
+      <div class="fila-2">
+        <div>
+          <label>Monto (S/)
+            <input name="monto" inputmode="decimal" maxlength="12" placeholder="100.00">
+          </label>
+          <small class="campo-error" data-para="monto"></small>
+        </div>
+        <div>
+          <label>Fecha
+            <input name="fecha" type="date">
+          </label>
+          <small class="campo-error" data-para="fecha"></small>
+        </div>
+      </div>
+      <label>Motivo
+        <input name="concepto" maxlength="80" placeholder="Ej. Retiro del banco">
+      </label>
+      <small class="campo-error" data-para="concepto"></small>
+      <div class="dialogo-botones">
+        <button type="button" class="btn" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- EFECTIVO: arqueo de caja -->
+  <dialog id="dlg-arqueo">
+    <form id="form-arqueo" novalidate>
+      <h3>Arqueo de caja</h3>
+      <p class="sub">Cuenta los billetes y monedas de la caja y escribe el total.</p>
+      <div class="mp-saldo"><span>Saldo según el sistema</span><strong id="arqueo-sistema"></strong></div>
+      <label>Dinero contado en caja (S/)
+        <input name="contado" inputmode="decimal" maxlength="12" placeholder="0.00">
+      </label>
+      <small class="campo-error" data-para="contado"></small>
+      <p id="arqueo-resultado" class="nota arqueo-previa"></p>
+      <label>Observación (obligatoria si no cuadra)
+        <input name="nota" maxlength="120" placeholder="Ej. Faltan S/ 5 de un vuelto">
+      </label>
+      <small class="campo-error" data-para="nota"></small>
+      <div class="dialogo-botones">
+        <button type="button" class="btn" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn primario">Guardar arqueo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Historial de cambios de un pago -->
+  <dialog id="dlg-historial">
+    <h3 id="historial-titulo">Historial</h3>
+    <p id="historial-detalle" class="sub"></p>
+    <ol id="historial-lista" class="historial-lista"></ol>
+    <div class="dialogo-botones">
+      <button type="button" class="btn primario" data-cerrar>Cerrar</button>
+    </div>
+  </dialog>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js?v=26"></script>
+  <script src="nuevos.js"></script>
+</body>
+</html>
